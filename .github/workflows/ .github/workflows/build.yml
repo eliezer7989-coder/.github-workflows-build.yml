@@ -1,0 +1,30 @@
+
+name: Build Aether PS4
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v4
+
+      - name: Build toolchain image
+        run: docker build -t ps4-llm-toolchain:latest -f Dockerfile.build .
+
+      - name: Compile PS4 homebrew
+        run: docker run --rm -w /workspace -v "$PWD:/workspace" ps4-llm-toolchain:latest bash -lc "make -j8"
+
+      - name: Validate PKG
+        run: docker run --rm -w /workspace -v "$PWD:/workspace" ps4-llm-toolchain:latest bash -lc '"$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate Aether-v0.89.pkg'
+
+      - name: Upload PS4 PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aether-PS4-PKG
+          path: Aether-v0.89.pkg
